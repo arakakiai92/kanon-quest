@@ -198,6 +198,10 @@
       .question-text{font-size:clamp(1.85rem,5.6dvh,2.6rem);font-weight:800;letter-spacing:.03em;line-height:1.2;}
       .question-text.small{font-size:clamp(1.25rem,3.8dvh,1.7rem);}
       .question-hint{color:var(--ink-soft);font-weight:700;font-size:.92rem;}
+      /* 問題文の下に出す補助行（かんこくご たんご・あいさつのカタカナ読み）。
+         ハングルが主役になるよう小さめ・薄めの紫で。 */
+      .question-subtext{color:var(--violet-dark);font-weight:800;font-size:clamp(1.05rem,3dvh,1.4rem);letter-spacing:.06em;line-height:1.25;}
+      @media (prefers-color-scheme: dark){.question-subtext{color:#C4B5FD;}}
       .hissan{display:inline-block;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;font-size:clamp(1.8rem,5.4dvh,2.5rem);}
       .hissan-row{display:flex;align-items:baseline;}
       .hissan-op{flex:0 0 1.1ch;text-align:center;}
@@ -872,6 +876,7 @@
         <div class="question-card" id="question-card">
           <div id="question-visual"></div>
           <div class="question-text" id="question-text"></div>
+          <div class="question-subtext" id="question-subtext" style="display:none;"></div>
           <div class="question-hint" id="question-hint" style="display:none;"></div>
           <button class="mosaic-hint-btn" id="mosaic-hint-btn" type="button" style="display:none;">💡 ヒント</button>
           <div class="answer-display placeholder" id="answer-display">？</div>
@@ -1726,7 +1731,8 @@
     var quiz = null;
     /* プレイ中の経過時間表示は廃止（時間で急かさないため）。
        startTime は結果画面の「かかった じかん」表示専用に保持する。 */
-    /* question: {text, hint, visualHTML, type:'num'|'choice', answer, options,
+    /* question: {text, subText（問題文の下の補助行・任意）, hint, visualHTML,
+       type:'num'|'choice', answer, options,
        onResult(firstTryCorrect, eventuallyCorrect)} */
     function startQuiz(cfg) {
       quiz = {
@@ -1751,6 +1757,8 @@
       var qt = $("question-text");
       qt.textContent = q.text;
       qt.className = "question-text" + (q.text.length > 14 ? " small" : "") + (q.textClass ? " " + q.textClass : "");
+      var subText = $("question-subtext");
+      if (q.subText) { subText.textContent = q.subText; subText.style.display = "block"; } else subText.style.display = "none";
       var hint = $("question-hint");
       if (q.hint) { hint.textContent = q.hint; hint.style.display = "block"; } else hint.style.display = "none";
       $("quiz-feedback").textContent = "";
@@ -3162,6 +3170,28 @@
     function korSpeakBtnHTML() {
       return '<button class="speak-btn" type="button" id="kor-speak-btn">🔊 おとを きく</button>';
     }
+    /* たんご・あいさつクイズの3段階ヒント。カタカナ読みは問題文の下に
+       最初から出すので、ヒントは意味側を少しずつ明かす：
+       1=カテゴリ、2=意味の1文字目、3=意味の2文字目まで
+       （意味が2文字以下なら3でそのまま全部見せる）。 */
+    var KOR_CAT_HINTS = {
+      "かぞく": "かぞくの なまえだよ",
+      "どうぶつ": "どうぶつの なまえだよ",
+      "たべもの": "たべものの なまえだよ",
+      "かず": "かずの ことばだよ",
+      "いろ": "いろの なまえだよ",
+      "みぢかな もの": "みぢかな ものの なまえだよ"
+    };
+    function korMeaningHints(meaning, firstHint) {
+      var chars = Array.from(meaning);
+      return [
+        firstHint,
+        "いみの さいしょは 「" + chars.slice(0, 1).join("") + "」だよ",
+        chars.length <= 2
+          ? "いみは 「" + meaning + "」だよ"
+          : "いみの さいしょは 「" + chars.slice(0, 2).join("") + "…」だよ"
+      ];
+    }
     function korLetterQuestions(totalQ) {
       var all = KOR_VOWELS.map(function (it) { return { item: it, group: KOR_VOWELS, groupName: "ぼいん" }; })
         .concat(KOR_CONSONANTS.map(function (it) { return { item: it, group: KOR_CONSONANTS, groupName: "しいん" }; }));
@@ -3189,7 +3219,7 @@
     function korWordQuestions(totalQ) {
       var all = [];
       KOR_WORD_GROUPS.forEach(function (g) {
-        g.items.forEach(function (it) { all.push({ item: it, group: g.items }); });
+        g.items.forEach(function (it) { all.push({ item: it, group: g.items, cat: g.cat }); });
       });
       return shuffle(all).slice(0, totalQ).map(function (entry) {
         var it = entry.item;
@@ -3205,13 +3235,10 @@
         return {
           type: "choice",
           text: it[0], textClass: "kor-q",
+          subText: "（" + it[1] + "）",
           visualHTML: korSpeakBtnHTML(),
           hint: "ただしい いみを えらんでね",
-          textHints: [
-            "よみかたは 「" + it[1].charAt(0) + "…」から はじまるよ",
-            "よみかたは 「" + it[1] + "」だよ",
-            "いみの さいしょは 「" + it[2].charAt(0) + "」だよ"
-          ],
+          textHints: korMeaningHints(it[2], KOR_CAT_HINTS[entry.cat] || (entry.cat + "の ことばだよ")),
           revealText: "「" + it[0] + "（" + it[1] + "）」は " + it[2],
           answer: it[2], answerLabel: it[2],
           options: options,
@@ -3226,13 +3253,10 @@
         return {
           type: "choice",
           text: it[0], textClass: "kor-q-phrase",
+          subText: "（" + it[1] + "）",
           visualHTML: korSpeakBtnHTML(),
           hint: "ただしい いみを えらんでね",
-          textHints: [
-            "よみかたは 「" + it[1].charAt(0) + "…」から はじまるよ",
-            "よみかたは 「" + it[1] + "」だよ",
-            "いみの さいしょは 「" + it[2].charAt(0) + "」だよ"
-          ],
+          textHints: korMeaningHints(it[2], "あいさつの ことばだよ"),
           revealText: "「" + it[0] + "（" + it[1] + "）」は " + it[2],
           answer: it[2], answerLabel: it[2],
           options: options,
