@@ -25,6 +25,8 @@
         --sun-dark:#E8A90C;
         --sky:#4FA8D5;
         --pink:#F2789F;
+        --violet:#7C6BD9;
+        --violet-dark:#5F4FC0;
         --line:#F0DFC4;
         --good:#2FA84F;
         --bad:#E2483D;
@@ -117,7 +119,10 @@
       .hero .mascot-big{width:clamp(104px,19dvh,176px);height:clamp(104px,19dvh,176px);object-fit:contain;}
       .hero h1{margin:2px 0 0;font-size:clamp(1.3rem,3.6dvh,1.65rem);font-weight:800;letter-spacing:.02em;}
       .hero p{margin:0;color:var(--ink-soft);font-weight:700;font-size:.9rem;}
-      .mode-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px;flex:1 1 auto;min-height:216px;}
+      /* モードは5つ：上2段は2列、かんこくごは横長の3段目。3段目の高さ分だけ
+         min-height を増やし、低い画面＋緊急クエストチップ表示でもカードが
+         潰れず、.home-pane のスクロールで全カードに届くようにする。 */
+      .mode-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr)) auto;gap:10px;margin-bottom:10px;flex:1 1 auto;min-height:298px;}
       .mode-card{
         border-radius:24px;padding:10px 8px;text-align:center;color:#fff;
         box-shadow:0 5px 0 rgba(61,50,41,.18);transition:transform .08s ease;
@@ -131,6 +136,9 @@
       .mc-kuku{background:var(--teal);}
       .mc-typing{background:var(--sky);}
       .mc-eng{background:var(--pink);}
+      .mc-korean{background:var(--violet);grid-column:1 / -1;flex-direction:row;gap:14px;padding:8px 12px;}
+      .mc-korean .mc-icon{margin-bottom:0;}
+      .mc-korean .mc-text{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;}
       .home-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:0 0 auto;}
       .sub-btn{
         background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
@@ -158,6 +166,8 @@
       .big-choice.coral{border-color:var(--coral);}
       .big-choice.teal{border-color:var(--teal);}
       .big-choice.sky{border-color:var(--sky);}
+      .big-choice.pink{border-color:var(--pink);}
+      .big-choice.violet{border-color:var(--violet);}
       /* 算数の難易度・演算えらび：小さい画面（Rakuten Hand等）でも全選択肢が見切れないようコンパクトに。
          選択肢エリアは .scroll-pane に入れてあるので、極端に低い画面でもスクロールで必ず届く。 */
       .arith-flow .back-btn{padding:6px 14px;margin-bottom:6px;}
@@ -289,6 +299,29 @@
       }
       .mosaic-hint-btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--sun-dark);}
       .mosaic-hint-btn:disabled{opacity:.45;box-shadow:none;}
+
+      /* ---------- korean cards ---------- */
+      .kor-cat{font-weight:800;font-size:1.05rem;margin:2px 0 8px;}
+      .kor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+      .kor-grid.cols2{grid-template-columns:1fr 1fr;}
+      .kor-card{
+        background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+        padding:8px 4px;text-align:center;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+      }
+      .kor-card:active{transform:translateY(2px);box-shadow:none;}
+      .kor-card .kor-main{font-weight:800;font-size:1.28rem;line-height:1.25;word-break:keep-all;}
+      .kor-card .kor-kana{font-weight:800;font-size:.88rem;color:var(--violet-dark);line-height:1.3;}
+      @media (prefers-color-scheme: dark){.kor-card .kor-kana{color:#C4B5FD;}}
+      .kor-card .kor-ja{font-weight:700;font-size:.88rem;color:var(--teal-dark);line-height:1.3;}
+      @media (prefers-color-scheme: dark){.kor-card .kor-ja{color:#7FD8CC;}}
+      .kor-card.letter .kor-main{font-size:2.15rem;line-height:1.15;}
+      .kor-card .kor-syll{font-weight:700;font-size:.82rem;color:var(--ink-soft);line-height:1.25;}
+      .kor-grid.cols2 .kor-card{min-height:104px;padding:10px 6px;}
+      .kor-grid.cols2 .kor-main{font-size:1.22rem;}
+      .kor-grid.cols2 .kor-kana,.kor-grid.cols2 .kor-ja{font-size:.86rem;}
+      /* クイズの問題文（ハングル）は大きく。あいさつは長いので少し小さめ */
+      .question-text.kor-q{font-size:clamp(2.1rem,8dvh,3.2rem);}
+      .question-text.kor-q-phrase{font-size:clamp(1.65rem,5.5dvh,2.3rem);}
 
       /* ---------- rewards / history / parent ---------- */
       .reward-item{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:2px dashed var(--line);}
@@ -458,10 +491,10 @@
          モードグリッド／だんマップ）は .scroll-pane で受ける。チップ表示で
          縦が足りなくなってもモードカードは潰れ・重なりせず、スクロールで届く。 */
       .home-pane{display:flex;flex-direction:column;padding-bottom:2px;}
-      @media (max-height:900px){.mode-grid{min-height:200px;}}
-      @media (max-height:760px){.mode-grid{min-height:184px;}}
-      @media (max-height:680px){.mode-grid{min-height:164px;}}
-      @media (max-height:620px){.mode-grid{min-height:142px;}}
+      @media (max-height:900px){.mode-grid{min-height:274px;}}
+      @media (max-height:760px){.mode-grid{min-height:249px;}}
+      @media (max-height:680px){.mode-grid{min-height:220px;}}
+      @media (max-height:620px){.mode-grid{min-height:193px;}}
       #scr-home .card-panel>div:first-child{font-size:1rem !important;margin-bottom:6px !important;}
       #scr-home .dan-cell{padding:5px 2px;}
       #scr-home .dan-cell .dan-name{font-size:.9rem;}
@@ -663,6 +696,13 @@
             <span class="mc-title">えいご</span>
             <span class="mc-sub">たんごカード 80まい<br />と クイズ</span>
           </button>
+          <button class="mode-card mc-korean" data-goto="scr-kor-home">
+            <svg class="mc-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="4" width="36" height="40" rx="6" fill="#fff" opacity=".28"/><text x="24" y="34" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">한</text></svg>
+            <span class="mc-text">
+              <span class="mc-title">かんこくご</span>
+              <span class="mc-sub">ハングル・たんご・あいさつ<br />カードと クイズ</span>
+            </span>
+          </button>
         </div>
 
         <div class="card-panel" style="margin-top:2px;">
@@ -787,6 +827,36 @@
         <p class="page-lead">カードを タップすると いみが 出るよ。おとボタンを おすと えいごの はつおんが きけるよ。</p>
         <button class="primary-btn" id="eng-quiz-start" style="background:var(--pink);box-shadow:0 5px 0 #C2507C;margin-bottom:14px;">クイズを はじめる（<span id="eng-qcount">20</span>もん・<span id="eng-pts">5</span>P）</button>
         <div class="scroll-pane eng-pane"><div class="eng-grid" id="eng-grid"></div></div>
+      </section>
+
+      <!-- ============ KOREAN HOME (sub-mode select) ============ -->
+      <section class="screen" id="scr-kor-home">
+        <button class="back-btn" data-goto="scr-home">← もどる</button>
+        <h2 class="page-title">かんこくご クエスト</h2>
+        <p class="page-lead">どれで あそぶ？ カードを タップすると かんこくごの はつおんが きけるよ。</p>
+        <div class="scroll-pane">
+        <button class="big-choice violet" data-kor-sub="letters">
+          <div class="bc-title">ハングル文字</div>
+          <div class="bc-sub">ぼいん 10こ・しいん 14こ。もじの よみかたを おぼえよう</div>
+        </button>
+        <button class="big-choice violet" data-kor-sub="words">
+          <div class="bc-title">たんご</div>
+          <div class="bc-sub">かぞく・どうぶつ・たべもの・かず・いろ… 48こ</div>
+        </button>
+        <button class="big-choice violet" data-kor-sub="greet">
+          <div class="bc-title">あいさつ</div>
+          <div class="bc-sub">アンニョンハセヨ！ まいにち つかえる ことば 16こ</div>
+        </button>
+        </div>
+      </section>
+
+      <!-- ============ KOREAN SUB (cards + quiz start) ============ -->
+      <section class="screen" id="scr-kor-sub">
+        <button class="back-btn" data-goto="scr-kor-home">← もどる</button>
+        <h2 class="page-title" id="kor-sub-title">かんこくご</h2>
+        <p class="page-lead" id="kor-sub-lead">カードを タップすると はつおんが きけるよ。</p>
+        <button class="primary-btn" id="kor-quiz-start" style="background:var(--violet);box-shadow:0 5px 0 var(--violet-dark);margin-bottom:14px;">クイズを はじめる（<span id="kor-qcount">20</span>もん・<span id="kor-pts">5</span>P）</button>
+        <div class="scroll-pane eng-pane"><div id="kor-cards"></div></div>
       </section>
 
       <!-- ============ QUIZ (num / choice) ============ -->
@@ -933,7 +1003,7 @@
               <button type="button" class="qcount-btn" data-qcount="100">100問</button>
             </div>
           </div>
-          <p class="qcount-note">算数・九九・タイピング・英単語すべてに適用されます。変更は次に始めるセッションから反映され、進行中の問題数は変わりません。</p>
+          <p class="qcount-note">算数・九九・タイピング・英単語・韓国語すべてに適用されます。韓国語はカードの枚数まで（あいさつ16問・ハングル文字24問・たんご48問が上限）です。変更は次に始めるセッションから反映され、進行中の問題数は変わりません。</p>
           <div class="qcount-msg" id="qcount-msg" aria-live="polite"></div>
           <div class="form-row" style="margin:14px 0 0;">
             <label id="pspeed-label">ポイントのたまりやすさ</label>
@@ -1035,7 +1105,7 @@
     var POINT_SPEED_MULT = { veryslow: 0.25, slow: 0.5, normal: 1, fast: 2 };
     var POINT_SPEED_NAMES = { veryslow: "すごくゆっくり", slow: "おそめ", normal: "ふつう", fast: "はやめ" };
     var DEFAULT_POINT_SPEED = "normal";
-    var MODE_NAMES = { arith: "さんすう", kuku: "九九", typing: "タイピング", eng: "えいご" };
+    var MODE_NAMES = { arith: "さんすう", kuku: "九九", typing: "タイピング", eng: "えいご", korean: "かんこくご" };
 
     function defaultState() {
       return {
@@ -1086,8 +1156,11 @@
         var el = document.getElementById(id);
         if (el) el.textContent = qc;
       });
+      /* かんこくごはプール（カード枚数）で頭打ち：同じ問題を1セッションで繰り返さない */
+      var korQ = document.getElementById("kor-qcount");
+      if (korQ) { try { korQ.textContent = korQuizCount(); } catch (eK) { korQ.textContent = qc; } }
       var flatFirst = scaledPoints(POINTS_FLAT)[0];
-      [["kuku-pts", flatFirst], ["typing-pts", flatFirst], ["eng-pts", flatFirst],
+      [["kuku-pts", flatFirst], ["typing-pts", flatFirst], ["eng-pts", flatFirst], ["kor-pts", flatFirst],
        ["arith-pts-easy", scaledPoints(ARITH_POINTS.easy)[0]],
        ["arith-pts-normal", scaledPoints(ARITH_POINTS.normal)[0]],
        ["arith-pts-hard", scaledPoints(ARITH_POINTS.hard)[0]]].forEach(function (pair) {
@@ -1673,7 +1746,7 @@
       $("question-visual").innerHTML = q.visualHTML || "";
       var qt = $("question-text");
       qt.textContent = q.text;
-      qt.className = "question-text" + (q.text.length > 14 ? " small" : "");
+      qt.className = "question-text" + (q.text.length > 14 ? " small" : "") + (q.textClass ? " " + q.textClass : "");
       var hint = $("question-hint");
       if (q.hint) { hint.textContent = q.hint; hint.style.display = "block"; } else hint.style.display = "none";
       $("quiz-feedback").textContent = "";
@@ -1684,6 +1757,11 @@
         mhBtn.style.display = "inline-flex";
         updateMosaicHintBtn();
         drawMosaic(false);
+      } else if (q.textHints && q.textHints.length) {
+        /* 文字ヒント（かんこくご）：モザイクと同じ3段階で少しずつ明かす */
+        quiz.textHintStage = 0;
+        mhBtn.style.display = "inline-flex";
+        updateTextHintBtn();
       } else {
         mhBtn.style.display = "none";
       }
@@ -1711,6 +1789,7 @@
       if (correct) {
         quiz.lock = true;
         revealMosaic();
+        revealTextHint(q);
         var first = quiz.attempts === 0;
         if (first) { quiz.firstCorrect++; quiz.earned += quiz.points[0]; }
         else quiz.earned += quiz.points[1];
@@ -1726,6 +1805,7 @@
         if (quiz.attempts >= 2) {
           quiz.lock = true;
           revealMosaic();
+          revealTextHint(q);
           if (q.onResult) q.onResult(false, false);
           fb.textContent = "こたえは " + q.answerLabel + " だよ。つぎ いこう！";
           fb.className = "feedback bad";
@@ -1823,14 +1903,49 @@
       drawMosaic(true);
       $("mosaic-hint-btn").style.display = "none";
     }
+    /* ---------- text hint (korean quiz, 3 stages like the mosaic) ---------- */
+    function updateTextHintBtn() {
+      var btn = $("mosaic-hint-btn");
+      if (!quiz) return;
+      var q = quiz.questions[quiz.idx];
+      var total = (q && q.textHints) ? q.textHints.length : 0;
+      var left = total - (quiz.textHintStage || 0);
+      if (left <= 0) {
+        btn.textContent = "ヒントは ここまでだよ";
+        btn.disabled = true;
+      } else {
+        btn.textContent = "💡 ヒント（あと " + left + " かい）";
+        btn.disabled = false;
+      }
+    }
+    function revealTextHint(q) {
+      if (!q || !q.textHints) return;
+      $("mosaic-hint-btn").style.display = "none";
+      if (q.revealText) {
+        var hint = $("question-hint");
+        hint.textContent = q.revealText;
+        hint.style.display = "block";
+      }
+    }
     $("mosaic-hint-btn").addEventListener("click", function () {
       if (!quiz || quiz.lock) return;
       var q = quiz.questions[quiz.idx];
-      if (!q || !q.mosaicEmoji) return;
-      if ((quiz.mosaicStage || 0) >= MOSAIC_STEPS.length - 1) return;
-      quiz.mosaicStage = (quiz.mosaicStage || 0) + 1;
-      drawMosaic(false);
-      updateMosaicHintBtn();
+      if (!q) return;
+      if (q.mosaicEmoji) {
+        if ((quiz.mosaicStage || 0) >= MOSAIC_STEPS.length - 1) return;
+        quiz.mosaicStage = (quiz.mosaicStage || 0) + 1;
+        drawMosaic(false);
+        updateMosaicHintBtn();
+        return;
+      }
+      if (q.textHints && q.textHints.length) {
+        if ((quiz.textHintStage || 0) >= q.textHints.length) return;
+        quiz.textHintStage = (quiz.textHintStage || 0) + 1;
+        var hint = $("question-hint");
+        hint.textContent = "💡 " + q.textHints[quiz.textHintStage - 1];
+        hint.style.display = "block";
+        updateTextHintBtn();
+      }
     });
     $("numpad").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-num]");
@@ -2860,6 +2975,285 @@
       });
     }
     $("eng-quiz-start").addEventListener("click", startEngQuiz);
+
+    /* ================= korean =================
+       英単語モードと同じ形：カード（タップで発音）＋4択クイズ（3段階ヒント、
+       1回目5P／2回目3P・設問数は保護者設定、ただしカード枚数で頭打ちにして
+       1セッション内で同じ問題を繰り返さない）。記録は mode:"korean"、
+       label にサブモード名（例「かんこくご たんご」）で履歴・同期に乗る。 */
+    /* ハングル文字：[文字, カタカナ読み, タップで読む代表音節] */
+    var KOR_VOWELS = [
+      ["ㅏ", "ア", "아"], ["ㅑ", "ヤ", "야"], ["ㅓ", "オ", "어"], ["ㅕ", "ヨ", "여"], ["ㅗ", "オ", "오"],
+      ["ㅛ", "ヨ", "요"], ["ㅜ", "ウ", "우"], ["ㅠ", "ユ", "유"], ["ㅡ", "ウ", "으"], ["ㅣ", "イ", "이"]
+    ];
+    var KOR_CONSONANTS = [
+      ["ㄱ", "ク・グ", "가"], ["ㄴ", "ヌ・ン", "나"], ["ㄷ", "トゥ・ドゥ", "다"], ["ㄹ", "ル", "라"],
+      ["ㅁ", "ム", "마"], ["ㅂ", "プ・ブ", "바"], ["ㅅ", "ス", "사"], ["ㅇ", "ン", "아"],
+      ["ㅈ", "チュ・ジュ", "자"], ["ㅊ", "チュ", "차"], ["ㅋ", "ク", "카"], ["ㅌ", "トゥ", "타"],
+      ["ㅍ", "プ", "파"], ["ㅎ", "フ", "하"]
+    ];
+    /* たんご：カテゴリごとに [ハングル, カタカナ読み, 日本語の意味] */
+    var KOR_WORD_GROUPS = [
+      { cat: "かぞく", items: [
+        ["엄마", "オンマ", "お母さん"], ["아빠", "アッパ", "お父さん"], ["언니", "オンニ", "お姉さん"],
+        ["오빠", "オッパ", "お兄さん"], ["동생", "トンセン", "弟・妹"], ["친구", "チング", "友達"]
+      ] },
+      { cat: "どうぶつ", items: [
+        ["고양이", "コヤンイ", "猫"], ["강아지", "カンアジ", "犬"], ["토끼", "トッキ", "うさぎ"],
+        ["새", "セ", "鳥"], ["물고기", "ムルコギ", "魚"], ["곰", "コム", "くま"]
+      ] },
+      { cat: "たべもの", items: [
+        ["밥", "パプ", "ごはん"], ["김치", "キムチ", "キムチ"], ["우유", "ウユ", "牛乳"], ["물", "ムル", "水"],
+        ["빵", "パン", "パン"], ["과자", "クァジャ", "お菓子"], ["사과", "サグァ", "りんご"], ["딸기", "タルギ", "いちご"]
+      ] },
+      { cat: "かず", items: [
+        ["하나", "ハナ", "1"], ["둘", "トゥル", "2"], ["셋", "セッ", "3"], ["넷", "ネッ", "4"], ["다섯", "タソッ", "5"],
+        ["여섯", "ヨソッ", "6"], ["일곱", "イルゴプ", "7"], ["여덟", "ヨドル", "8"], ["아홉", "アホプ", "9"], ["열", "ヨル", "10"]
+      ] },
+      { cat: "いろ", items: [
+        ["빨강", "パルガン", "赤"], ["파랑", "パラン", "青"], ["노랑", "ノラン", "黄色"],
+        ["초록", "チョロク", "緑"], ["하양", "ハヤン", "白"], ["검정", "コムジョン", "黒"]
+      ] },
+      { cat: "みぢかな もの", items: [
+        ["학교", "ハッキョ", "学校"], ["집", "チプ", "家"], ["책", "チェク", "本"], ["연필", "ヨンピル", "えんぴつ"],
+        ["가방", "カバン", "かばん"], ["바다", "パダ", "海"], ["하늘", "ハヌル", "空"], ["꽃", "コッ", "花"],
+        ["별", "ピョル", "星"], ["해", "ヘ", "太陽"], ["달", "タル", "月"], ["비", "ピ", "雨"]
+      ] }
+    ];
+    /* あいさつ：[ハングル, カタカナ読み, 日本語の意味] */
+    var KOR_GREETINGS = [
+      ["안녕하세요", "アンニョンハセヨ", "こんにちは"], ["안녕", "アンニョン", "やあ・バイバイ"],
+      ["감사합니다", "カムサハムニダ", "ありがとうございます"], ["고마워", "コマウォ", "ありがとう"],
+      ["미안해", "ミアネ", "ごめんね"], ["죄송합니다", "チェソンハムニダ", "すみません"],
+      ["잘 자요", "チャル ジャヨ", "おやすみなさい"], ["잘 먹겠습니다", "チャル モッケッスムニダ", "いただきます"],
+      ["잘 먹었습니다", "チャル モゴッスムニダ", "ごちそうさま"], ["축하해요", "チュカヘヨ", "おめでとう"],
+      ["사랑해요", "サランヘヨ", "大好き"], ["괜찮아요", "ケンチャナヨ", "大丈夫です"],
+      ["네", "ネ", "はい"], ["아니요", "アニヨ", "いいえ"],
+      ["또 봐요", "ト バヨ", "またね"], ["화이팅", "ファイティン", "がんばれ"]
+    ];
+    var KOR_SUBS = {
+      letters: { title: "ハングル文字", label: "かんこくご ハングル文字", poolSize: KOR_VOWELS.length + KOR_CONSONANTS.length,
+        lead: "カードを タップすると おとが きけるよ。ぼいんと しいんを おぼえよう。" },
+      words: { title: "たんご", label: "かんこくご たんご",
+        poolSize: KOR_WORD_GROUPS.reduce(function (a, g) { return a + g.items.length; }, 0),
+        lead: "カードを タップすると はつおんが きけるよ。" },
+      greet: { title: "あいさつ", label: "かんこくご あいさつ", poolSize: KOR_GREETINGS.length,
+        lead: "カードを タップすると はつおんが きけるよ。まねして いってみよう。" }
+    };
+    var korCurrentSub = "words";
+    function korQuizCount() {
+      var sub = (typeof KOR_SUBS !== "undefined" && KOR_SUBS[korCurrentSub]) ? KOR_SUBS[korCurrentSub] : null;
+      var n = questionCount();
+      return sub ? Math.min(n, sub.poolSize) : n;
+    }
+
+    /* ---- 韓国語TTS：ko-KR の声があれば使い、無くても lang を付けて試す ---- */
+    var _koVoice = null;
+    function _pickKoVoice() {
+      try {
+        if (!window.speechSynthesis || !speechSynthesis.getVoices) return null;
+        var voices = speechSynthesis.getVoices() || [];
+        var i, lang;
+        for (i = 0; i < voices.length; i++) {
+          lang = (voices[i].lang || "").replace("_", "-").toLowerCase();
+          if (lang === "ko-kr") return voices[i];
+        }
+        for (i = 0; i < voices.length; i++) {
+          lang = (voices[i].lang || "").replace("_", "-").toLowerCase();
+          if (lang.indexOf("ko-") === 0 || lang === "ko") return voices[i];
+        }
+        return null;
+      } catch (e) { return null; }
+    }
+    function _refreshKoVoice() {
+      var v = _pickKoVoice();
+      if (v) _koVoice = v;
+    }
+    try {
+      if (window.speechSynthesis) {
+        _refreshKoVoice();
+        if (typeof speechSynthesis.addEventListener === "function") {
+          speechSynthesis.addEventListener("voiceschanged", _refreshKoVoice);
+        }
+        setTimeout(_refreshKoVoice, 250);
+        setTimeout(_refreshKoVoice, 1000);
+      }
+    } catch (e) {}
+    function speakKo(text) {
+      try {
+        if (!window.speechSynthesis) return;
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "ko-KR"; u.rate = 0.85;
+        var voice = _koVoice || _pickKoVoice();
+        if (voice) u.voice = voice;
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    /* ---- カード画面 ---- */
+    function korLetterCard(item) {
+      return '<button class="kor-card letter" data-kor-speak="' + esc(item[2]) + '" aria-label="' + esc(item[0] + " " + item[1]) + '">' +
+        '<span class="kor-main">' + esc(item[0]) + '</span>' +
+        '<span class="kor-kana">' + esc(item[1]) + '</span>' +
+        '<span class="kor-syll">' + esc(item[2]) + '</span></button>';
+    }
+    function korWordCard(item) {
+      return '<button class="kor-card" data-kor-speak="' + esc(item[0]) + '" aria-label="' + esc(item[0] + " " + item[1] + " " + item[2]) + '">' +
+        '<span class="kor-main">' + esc(item[0]) + '</span>' +
+        '<span class="kor-kana">' + esc(item[1]) + '</span>' +
+        '<span class="kor-ja">' + esc(item[2]) + '</span></button>';
+    }
+    function renderKorCards(sub) {
+      var box = $("kor-cards");
+      if (sub === "letters") {
+        box.innerHTML =
+          '<div class="kor-cat">ぼいん（母音）</div><div class="kor-grid">' + KOR_VOWELS.map(korLetterCard).join("") + "</div>" +
+          '<div class="kor-cat">しいん（子音）</div><div class="kor-grid">' + KOR_CONSONANTS.map(korLetterCard).join("") + "</div>";
+      } else if (sub === "words") {
+        box.innerHTML = KOR_WORD_GROUPS.map(function (g) {
+          return '<div class="kor-cat">' + esc(g.cat) + '</div><div class="kor-grid">' + g.items.map(korWordCard).join("") + "</div>";
+        }).join("");
+      } else {
+        box.innerHTML = '<div class="kor-grid cols2">' + KOR_GREETINGS.map(korWordCard).join("") + "</div>";
+      }
+    }
+    function openKorSub(sub) {
+      if (!KOR_SUBS[sub]) return;
+      korCurrentSub = sub;
+      $("kor-sub-title").textContent = "かんこくご " + KOR_SUBS[sub].title;
+      $("kor-sub-lead").textContent = KOR_SUBS[sub].lead;
+      renderKorCards(sub);
+      showScreen("scr-kor-sub");
+      var pane = $("scr-kor-sub").querySelector(".scroll-pane");
+      if (pane) pane.scrollTop = 0;
+    }
+    document.querySelectorAll("[data-kor-sub]").forEach(function (btn) {
+      btn.addEventListener("click", function () { openKorSub(btn.getAttribute("data-kor-sub")); });
+    });
+    /* カードはタップのたびに必ず発音する（英単語の表示トグルとは違う） */
+    $("kor-cards").addEventListener("click", function (e) {
+      var card = e.target.closest("[data-kor-speak]");
+      if (!card) return;
+      speakKo(card.getAttribute("data-kor-speak"));
+    });
+
+    /* ---- クイズ生成 ---- */
+    /* 答え（読み／意味）が重ならないよう、同じ答えの候補は1つだけ選ぶ。
+       これで ㅓ/ㅗ（オ）・ㅕ/ㅛ（ヨ）・ㅜ/ㅡ（ウ）のような同音ペアが
+       選択肢に並ぶことも、正解と同じ読みが不正解として出ることもない。 */
+    function korPickDistractors(pool, answerOf, targetAnswer, count) {
+      var seen = {};
+      seen[targetAnswer] = true;
+      var out = [];
+      var shuffled = shuffle(pool);
+      for (var i = 0; i < shuffled.length && out.length < count; i++) {
+        var a = answerOf(shuffled[i]);
+        if (seen[a]) continue;
+        seen[a] = true;
+        out.push(shuffled[i]);
+      }
+      return out;
+    }
+    function korSpeakBtnHTML() {
+      return '<button class="speak-btn" type="button" id="kor-speak-btn">🔊 おとを きく</button>';
+    }
+    function korLetterQuestions(totalQ) {
+      var all = KOR_VOWELS.map(function (it) { return { item: it, group: KOR_VOWELS, groupName: "ぼいん" }; })
+        .concat(KOR_CONSONANTS.map(function (it) { return { item: it, group: KOR_CONSONANTS, groupName: "しいん" }; }));
+      return shuffle(all).slice(0, totalQ).map(function (entry) {
+        var it = entry.item;
+        var others = korPickDistractors(entry.group, function (x) { return x[1]; }, it[1], 3);
+        var options = shuffle([it].concat(others)).map(function (x) { return { label: x[1], value: x[1] }; });
+        return {
+          type: "choice",
+          text: it[0], textClass: "kor-q",
+          visualHTML: korSpeakBtnHTML(),
+          hint: "よみかたを えらんでね",
+          textHints: [
+            entry.groupName + "の もじだよ",
+            "「" + it[2] + "」みたいに よむよ",
+            "よみかたは 「" + it[1] + "」だよ"
+          ],
+          revealText: "「" + it[0] + "」は " + it[1] + "（" + it[2] + "）",
+          answer: it[1], answerLabel: it[1],
+          options: options,
+          speakKo: it[2]
+        };
+      });
+    }
+    function korWordQuestions(totalQ) {
+      var all = [];
+      KOR_WORD_GROUPS.forEach(function (g) {
+        g.items.forEach(function (it) { all.push({ item: it, group: g.items }); });
+      });
+      return shuffle(all).slice(0, totalQ).map(function (entry) {
+        var it = entry.item;
+        /* まず同じカテゴリから外れ候補を取り、足りなければ全体から補う */
+        var others = korPickDistractors(entry.group, function (x) { return x[2]; }, it[2], 3);
+        if (others.length < 3) {
+          var rest = korPickDistractors(all.map(function (e) { return e.item; }),
+            function (x) { return x[2]; }, it[2], 3)
+            .filter(function (x) { return others.indexOf(x) < 0; });
+          others = others.concat(rest).slice(0, 3);
+        }
+        var options = shuffle([it].concat(others)).map(function (x) { return { label: x[2], value: x[2] }; });
+        return {
+          type: "choice",
+          text: it[0], textClass: "kor-q",
+          visualHTML: korSpeakBtnHTML(),
+          hint: "ただしい いみを えらんでね",
+          textHints: [
+            "よみかたは 「" + it[1].charAt(0) + "…」から はじまるよ",
+            "よみかたは 「" + it[1] + "」だよ",
+            "いみの さいしょは 「" + it[2].charAt(0) + "」だよ"
+          ],
+          revealText: "「" + it[0] + "（" + it[1] + "）」は " + it[2],
+          answer: it[2], answerLabel: it[2],
+          options: options,
+          speakKo: it[0]
+        };
+      });
+    }
+    function korGreetQuestions(totalQ) {
+      return shuffle(KOR_GREETINGS).slice(0, totalQ).map(function (it) {
+        var others = korPickDistractors(KOR_GREETINGS, function (x) { return x[2]; }, it[2], 3);
+        var options = shuffle([it].concat(others)).map(function (x) { return { label: x[2], value: x[2] }; });
+        return {
+          type: "choice",
+          text: it[0], textClass: "kor-q-phrase",
+          visualHTML: korSpeakBtnHTML(),
+          hint: "ただしい いみを えらんでね",
+          textHints: [
+            "よみかたは 「" + it[1].charAt(0) + "…」から はじまるよ",
+            "よみかたは 「" + it[1] + "」だよ",
+            "いみの さいしょは 「" + it[2].charAt(0) + "」だよ"
+          ],
+          revealText: "「" + it[0] + "（" + it[1] + "）」は " + it[2],
+          answer: it[2], answerLabel: it[2],
+          options: options,
+          speakKo: it[0]
+        };
+      });
+    }
+    function startKorQuiz() {
+      var sub = korCurrentSub;
+      var totalQ = korQuizCount();
+      var qs = sub === "letters" ? korLetterQuestions(totalQ)
+        : sub === "greet" ? korGreetQuestions(totalQ)
+        : korWordQuestions(totalQ);
+      startQuiz({
+        mode: "korean", label: KOR_SUBS[sub].label, points: scaledPoints(POINTS_FLAT), questions: qs,
+        onAgain: startKorQuiz
+      });
+    }
+    $("kor-quiz-start").addEventListener("click", startKorQuiz);
+    /* クイズ画面のおとボタン（問題カードへの委譲、英単語と同じ方式） */
+    $("question-card").addEventListener("click", function (e) {
+      if (e.target && e.target.id === "kor-speak-btn" && quiz && quiz.questions[quiz.idx] && quiz.questions[quiz.idx].speakKo) {
+        speakKo(quiz.questions[quiz.idx].speakKo);
+      }
+    });
 
     /* ================= sync / emergency quests ================= */
     /* 中継所（Google Apps Script）へ進捗を送り、保護者が発行した緊急クエストを受け取る。
