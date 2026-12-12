@@ -410,6 +410,7 @@
       .quest-row-sub .quest-points{color:#fff;}
       .quest-row-sub .qr-line{display:block;}
       .quest-row-sub .qr-nowrap{white-space:nowrap;}
+      .quest-row-issued{display:block;font-weight:800;font-size:.78rem;color:#FFE9A8;line-height:1.35;}
       .quest-done-btn{background:#fff;color:#C81E1E;font-weight:800;border-radius:999px;padding:9px 16px;font-size:1rem;box-shadow:0 3px 0 rgba(0,0,0,.35);white-space:nowrap;border:3px solid #C81E1E;}
       .quest-done-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35);}
       .sync-status{font-weight:700;color:var(--ink-soft);font-size:.88rem;margin-top:6px;}
@@ -423,6 +424,7 @@
       .quest-modal-body{padding:12px 20px 20px;}
       .quest-modal-body .modal-mascot{width:clamp(84px,15dvh,112px);height:clamp(84px,15dvh,112px);}
       .quest-modal-body .modal-title{color:#C81E1E;}
+      .quest-popup-issued{font-weight:800;font-size:.88rem;color:#C81E1E;margin:-2px 0 8px;line-height:1.4;}
       .quest-modal-ok{background:#E2481A !important;color:#fff !important;box-shadow:0 4px 0 #9E2B0E;}
       .quest-modal-ok:active{transform:translateY(2px);box-shadow:0 1px 0 #9E2B0E;}
       .celebration-modal-box{border-color:#E8A90C;}
@@ -431,6 +433,7 @@
       @media (prefers-color-scheme: dark){
         .quest-modal-box{border-color:#FF6B5E;}
         .quest-modal-body .modal-title{color:#FF9D8A;}
+        .quest-popup-issued{color:#FF9D8A;}
         .celebration-modal-box .quest-modal-body .modal-title{color:#FFC53D;}
       }
       /* quest history screen */
@@ -1069,6 +1072,7 @@
         <div class="quest-modal-body">
           <img class="modal-mascot" id="quest-mascot" alt="" />
           <div class="modal-title" id="quest-popup-title"></div>
+          <div class="quest-popup-issued" id="quest-popup-issued" style="display:none;"></div>
           <p class="modal-text"><span id="quest-popup-points"></span></p>
           <div class="modal-btns">
             <button class="modal-cancel" id="quest-later">あとで</button>
@@ -3449,12 +3453,53 @@
       if (q && q.status === "active" && SYNC.pendingReports.indexOf(q.id) >= 0) return "reported";
       return q ? q.status : "";
     }
+    /* ---- クエスト発行時刻（created_at）の表示 ----
+       中継所が返す ISO タイムスタンプを JST で解釈し、子ども向けの相対表記にする。
+       欠落・不正な値では空文字を返し、日付行そのものを出さない（推測で日付を作らない）。 */
+    function questIssuedParse(createdAt) {
+      try {
+        if (createdAt == null || createdAt === "") return null;
+        var t = (typeof createdAt === "number") ? createdAt : Date.parse(String(createdAt));
+        return isFinite(t) ? t : null;
+      } catch (e) { return null; }
+    }
+    function questJstParts(ms) {
+      var d = new Date(ms + 9 * 60 * 60 * 1000);
+      return {
+        year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(),
+        hour: d.getUTCHours(), minute: d.getUTCMinutes(),
+        dayNum: Math.floor((ms + 9 * 60 * 60 * 1000) / 86400000)
+      };
+    }
+    /* ポップアップ／チップ用：きょう HH:MM に でたクエスト／きのう でたクエスト／○日前に でたクエスト（○月○日） */
+    function questIssuedLabel(createdAt) {
+      var t = questIssuedParse(createdAt);
+      if (t == null) return "";
+      try {
+        var c = questJstParts(t), n = questJstParts(Date.now());
+        var diff = n.dayNum - c.dayNum;
+        if (diff === 0) return "きょう " + c.hour + ":" + ("0" + c.minute).slice(-2) + " に でたクエスト";
+        if (diff === 1) return "きのう でたクエスト";
+        if (diff > 1) return diff + "日前に でたクエスト（" + c.month + "月" + c.day + "日）";
+        /* 端末時計のずれ等で未来日付になった場合も日付だけは正しく出す */
+        return c.month + "月" + c.day + "日に でたクエスト";
+      } catch (e) { return ""; }
+    }
+    /* 履歴用：○月○日に でたクエスト（年が違うときだけ年も付ける） */
+    function questIssuedDateLabel(createdAt) {
+      var t = questIssuedParse(createdAt);
+      if (t == null) return "";
+      try {
+        var c = questJstParts(t), n = questJstParts(Date.now());
+        return (c.year !== n.year ? c.year + "年" : "") + c.month + "月" + c.day + "日に でたクエスト";
+      } catch (e) { return ""; }
+    }
     /* ---- quest history (local, stored inside SYNC / kanon_quest_sync_v1) ---- */
     function questHistoryEnsure() {
       if (!SYNC.questHistory || typeof SYNC.questHistory !== "object" || Array.isArray(SYNC.questHistory)) SYNC.questHistory = {};
       return SYNC.questHistory;
     }
-    function questHistoryUpsert(id, title, points, status, both) {
+    function questHistoryUpsert(id, title, points, status, both, createdAt) {
       id = String(id);
       var h = questHistoryEnsure();
       var now = Date.now();
@@ -3469,6 +3514,9 @@
         /* この端末自身が「できた！」報告（quest_report）を送ったか。claim ゲートの判定キー。
            upsert では前回の値を引き継ぐ（サーバー状態の書き込みで消さない）。 */
         selfReported: !!(prev && prev.selfReported),
+        /* 発行時刻（中継所の created_at）。初見で記録し、旧エントリは後の取得で補完する。
+           不正・欠落のときは前回の値を保ち、無ければ空（表示側で日付行を出さない）。 */
+        created_at: questIssuedParse(createdAt) != null ? createdAt : (prev && prev.created_at != null ? prev.created_at : ""),
         firstSeenAt: prev && typeof prev.firstSeenAt === "number" ? prev.firstSeenAt : now,
         updatedAt: now
       };
@@ -3491,8 +3539,8 @@
       if (!e) return false;
       return e.selfReported === true;
     }
-    function questHistoryMarkDone(id, title, points) {
-      var entry = questHistoryUpsert(id, title, points, "done");
+    function questHistoryMarkDone(id, title, points, createdAt) {
+      var entry = questHistoryUpsert(id, title, points, "done", undefined, createdAt);
       entry.status = "done";
       entry.updatedAt = Date.now();
       saveSync();
@@ -3520,8 +3568,12 @@
            - 履歴に無い初見の approved → エントリ自体を作らない（報告した端末が claim する）。
            - active で見ていた未報告の approved → 既存エントリには触らない
              （取り消し/クリア と誤記録しないため。seen には入っているので消滅扱いにもならない）。 */
-        if (status === "approved" && !questIsSelfReported(id, prev)) return;
-        var entry = questHistoryUpsert(id, q.title, q.points, status, q.child === "both");
+        if (status === "approved" && !questIsSelfReported(id, prev)) {
+          /* 状態には触らないが、既存エントリの発行時刻だけは補完しておく */
+          if (prev && questIssuedParse(prev.created_at) == null && questIssuedParse(q.created_at) != null) prev.created_at = q.created_at;
+          return;
+        }
+        var entry = questHistoryUpsert(id, q.title, q.points, status, q.child === "both", q.created_at);
         /* pendingReports 経由で開いたゲートは selfReported フラグとして固定しておく。
            次回取得で status が approved に進んでもゲートが開いたままになり、
            claim POST が失敗した回の再試行でも claim できる。 */
@@ -3571,9 +3623,11 @@
         var lab = QUEST_HISTORY_LABELS[e.status] || QUEST_HISTORY_LABELS.active;
         var dateStr = "";
         try { dateStr = fmtDate(typeof e.updatedAt === "number" ? e.updatedAt : (typeof e.firstSeenAt === "number" ? e.firstSeenAt : Date.now())); } catch (err) { dateStr = ""; }
+        var issuedStr = questIssuedDateLabel(e.created_at);
         return '<div class="qh-item"><div class="qh-item-top"><div class="qh-title">' + esc(e.title || "") + '</div>' +
           '<div class="qh-points">' + (Number(e.points) || 0) + ' P</div></div>' +
           '<div class="qh-meta"><span class="qh-status ' + lab.cls + '">' + esc(lab.text) + '</span>' +
+          (issuedStr ? '<span class="qh-date">' + esc(issuedStr) + '</span>' : "") +
           (dateStr ? '<span class="qh-date">' + esc(dateStr) + '</span>' : "") + '</div></div>';
       }).join("");
     }
@@ -3592,12 +3646,14 @@
       area.style.display = "block";
       list.innerHTML = visible.map(function (q) {
         var st = questEffectiveStatus(q);
+        var issued = questIssuedLabel(q.created_at);
+        var issuedHtml = issued ? '<span class="quest-row-issued">' + esc(issued) + '</span>' : "";
         if (st === "reported") {
           return '<div class="quest-row quest-row-reported"><div class="quest-row-main"><div class="quest-row-title">' + esc(q.title) + '</div>' +
-            '<div class="quest-row-sub"><span class="qr-line">ほうこく済み</span><span class="qr-line qr-nowrap">カーチャンかトーチャンの確認待ち</span></div></div></div>';
+            '<div class="quest-row-sub"><span class="qr-line">ほうこく済み</span><span class="qr-line qr-nowrap">カーチャンかトーチャンの確認待ち</span>' + issuedHtml + '</div></div></div>';
         }
         return '<div class="quest-row" data-quest-open="' + esc(q.id) + '"><div class="quest-row-main"><div class="quest-row-title">' + esc(q.title) + '</div>' +
-          '<div class="quest-row-sub"><span class="quest-points">' + (Number(q.points) || 0) + ' P</span> の ごほうび！</div></div>' +
+          '<div class="quest-row-sub"><span class="quest-points">' + (Number(q.points) || 0) + ' P</span> の ごほうび！' + issuedHtml + '</div></div>' +
           '<button type="button" class="quest-done-btn" data-quest-report="' + esc(q.id) + '">できた！</button></div>';
       }).join("");
     }
@@ -3625,7 +3681,7 @@
         grantQuestPoints(pts);
         SYNC.claimedQuestIds.push(id);
         saveSync();
-        try { questHistoryMarkDone(id, data.title || q.title || "", pts); } catch (eH) {}
+        try { questHistoryMarkDone(id, data.title || q.title || "", pts, q.created_at); } catch (eH) {}
         celebrationQueue.push({ id: id, title: data.title || q.title || "", points: pts });
         renderHome();
         sendProgress();
@@ -3634,7 +3690,7 @@
     }
     function reconcileQuests(serverQuests) {
       questsCache = (serverQuests || []).filter(function (q) { return q && q.id != null; }).map(function (q) {
-        return { id: String(q.id), title: String(q.title || ""), points: Number(q.points) || 0, status: String(q.status || ""), child: String(q.child || "") };
+        return { id: String(q.id), title: String(q.title || ""), points: Number(q.points) || 0, status: String(q.status || ""), child: String(q.child || ""), created_at: (typeof q.created_at === "string" || typeof q.created_at === "number") ? q.created_at : "" };
       });
       try { questHistorySyncFromFetch(questsCache); } catch (eH) {}
       /* pendingReports の掃除：サーバーが reported/approved を返したもの・一覧から消えたものは解除（サーバー状態が正） */
@@ -3773,7 +3829,7 @@
           if (ix >= 0) { SYNC.pendingReports.splice(ix, 1); saveSync(); }
           var q = findQuest(id);
           if (q && q.status === "active") q.status = "reported";
-          try { if (q) { var entR = questHistoryUpsert(id, q.title, q.points, "reported"); if (entR) entR.selfReported = true; saveSync(); } } catch (eH) {}
+          try { if (q) { var entR = questHistoryUpsert(id, q.title, q.points, "reported", undefined, q.created_at); if (entR) entR.selfReported = true; saveSync(); } } catch (eH) {}
           renderQuestChip();
           return true;
         }
@@ -3786,7 +3842,7 @@
         SYNC.pendingReports.push(id);
         saveSync();
       }
-      try { var qr = findQuest(id); if (qr) { var entQ = questHistoryUpsert(id, qr.title, qr.points, "reported"); if (entQ) entQ.selfReported = true; saveSync(); } } catch (eH) {}
+      try { var qr = findQuest(id); if (qr) { var entQ = questHistoryUpsert(id, qr.title, qr.points, "reported", undefined, qr.created_at); if (entQ) entQ.selfReported = true; saveSync(); } } catch (eH) {}
       renderQuestChip();   /* 楽観表示：チップはすぐ報告済みになる */
       if (questPopupId === id) closeQuestPopup();
       postReport(id);
@@ -3811,6 +3867,12 @@
       }
       $("quest-mascot").src = MASCOT_SMILE;
       $("quest-popup-title").textContent = q.title;
+      var issuedEl = $("quest-popup-issued");
+      if (issuedEl) {
+        var issuedLabel = questIssuedLabel(q.created_at);
+        issuedEl.textContent = issuedLabel;
+        issuedEl.style.display = issuedLabel ? "block" : "none";
+      }
       $("quest-popup-points").textContent = (Number(q.points) || 0) + " P の ごほうび！";
       $("quest-back").classList.add("open");
     }
