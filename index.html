@@ -2082,7 +2082,7 @@
         var q2 = quiz; quiz = null;
         /* まちがえた問題の再挑戦：セッション終了時点で getRetry() を評価し、
            結果画面の「まちがえた ○もんを もう一度やる」ボタンへ渡す。
-           getRetry を渡さないモード（算数・英単語）は従来どおりボタン非表示。 */
+           getRetry を渡さないモード（英単語）は従来どおりボタン非表示。 */
         var retryInfo = null;
         try { retryInfo = typeof q2.getRetry === "function" ? q2.getRetry() : null; } catch (eR) { retryInfo = null; }
         var hasRetry = !!(retryInfo && retryInfo.count > 0 && typeof retryInfo.onRetry === "function");
@@ -2361,14 +2361,12 @@
         '<div class="hissan-row"><span class="hissan-op"></span><span class="hissan-num" style="min-width:' + w + 'ch">' + a + "</span></div>" +
         '<div class="hissan-row bottom"><span class="hissan-op">×</span><span class="hissan-num" style="min-width:' + w + 'ch">' + b + "</span></div></div>";
     }
-    function hissanQ(g, missed) {
+    function hissanQ(g) {
       var ans = g.a * g.b;
-      var label = g.a + "×" + g.b + " = " + ans;
       return {
         type: "num", text: "かけざんの ひっさん", visualHTML: hissanHTML(g.a, g.b),
         answer: ans, answerLabel: String(ans),
-        sig: "hissan|" + g.a + "×" + g.b,
-        onResult: function (first, eventual) { if (!eventual) missed.push(label); }
+        sig: "hissan|" + g.a + "×" + g.b
       };
     }
     /* 基準配分（20問時）を設問数に比例配分する */
@@ -2393,16 +2391,13 @@
     /* ===== 単一演算セッション用の生成ヘルパー =====
        かけざん（やさしい）専用：やさしいでは筆算を出さないので、
        九九プール（2〜9）と同じ範囲の 1けた×1けたを、通常の横書き
-       算数形式で出す。シグネチャに被演算数を含むので重複回避が効く。
-       まちがえた問題は筆算と同じ「a×b = こたえ」形式で記録する。 */
+       算数形式で出す。シグネチャに被演算数を含むので重複回避が効く。 */
     function genMul1() { return { a: ri(2, 9), b: ri(2, 9) }; }
-    function mul1Q(g, missed) {
+    function mul1Q(g) {
       var ans = g.a * g.b;
-      var label = g.a + "×" + g.b + " = " + ans;
       return {
         type: "num", text: g.a + " × " + g.b + " =", answer: ans, answerLabel: String(ans),
-        sig: "mul1|" + g.a + "×" + g.b,
-        onResult: function (first, eventual) { if (!eventual) missed.push(label); }
+        sig: "mul1|" + g.a + "×" + g.b
       };
     }
     /* やさしいの「かんたんけいさん」カテゴリ：ミックスでは ＋／－ が
@@ -2430,7 +2425,6 @@
       var total = questionCount();
       var plan = [];
       var i, c;
-      var missedHissan = [];
       if (op === "add" || op === "sub" || op === "mul") {
         /* 単一演算セッション：選んだ演算のカテゴリだけで組み立てる。
            生成ルール（範囲・繰り上がり／繰り下がり必須など）はミックス時と
@@ -2447,21 +2441,21 @@
             { w: 5, f: function () { return calcQ(genSubNoBorrow(false), "-"); } },
             { w: 4, f: function () { return simpleCalcQ("-"); } }
           ];
-          else groups = [{ w: 1, f: function () { return mul1Q(genMul1(), missedHissan); } }];
+          else groups = [{ w: 1, f: function () { return mul1Q(genMul1()); } }];
         } else if (diff === "normal") {
           if (op === "add") groups = [
             { w: 6, f: function () { return calcQ(genAddCarry1(), "+"); } },
             { w: 3, f: function () { return calcQ(genAddNoCarry(true), "+"); } }
           ];
           else if (op === "sub") groups = [{ w: 1, f: function () { return calcQ(genSubBorrow1(), "-"); } }];
-          else groups = [{ w: 1, f: function () { return hissanQ(genHissan21(), missedHissan); } }];
+          else groups = [{ w: 1, f: function () { return hissanQ(genHissan21()); } }];
         } else {
           if (op === "add") groups = [{ w: 1, f: function () { return calcQ(genAddCarry2(), "+"); } }];
           else if (op === "sub") groups = [
             { w: 5, f: function () { return calcQ(genSubBorrow2(), "-"); } },
             { w: 3, f: function () { return calcQ(genSubNoBorrow(true), "-"); } }
           ];
-          else groups = [{ w: 1, f: function () { return hissanQ(Math.random() < 0.5 ? genHissan31() : genHissan21(), missedHissan); } }];
+          else groups = [{ w: 1, f: function () { return hissanQ(Math.random() < 0.5 ? genHissan31() : genHissan21()); } }];
         }
         var gc = proportionalCounts(groups.map(function (g) { return g.w; }), total);
         groups.forEach(function (g, gi) {
@@ -2492,7 +2486,7 @@
         for (i = 0; i < c[2]; i++) plan.push(function () { return calcQ(genAddNoCarry(true), "+"); });
         for (i = 0; i < c[3]; i++) plan.push(function () { return clockQ(1); });
         for (i = 0; i < c[4]; i++) plan.push(function () { return numberQ(1); });
-        for (i = 0; i < c[5]; i++) plan.push(function () { return hissanQ(genHissan21(), missedHissan); });
+        for (i = 0; i < c[5]; i++) plan.push(function () { return hissanQ(genHissan21()); });
       } else {
         c = scaledCounts([5, 5, 3, 2, 2, 3], total);
         for (i = 0; i < c[0]; i++) plan.push(function () { return calcQ(genAddCarry2(), "+"); });
@@ -2500,7 +2494,7 @@
         for (i = 0; i < c[2]; i++) plan.push(function () { return calcQ(genSubNoBorrow(true), "-"); });
         for (i = 0; i < c[3]; i++) plan.push(function () { return clockQ(2); });
         for (i = 0; i < c[4]; i++) plan.push(function () { return numberQ(1); });
-        for (i = 0; i < c[5]; i++) plan.push(function () { return hissanQ(Math.random() < 0.5 ? genHissan31() : genHissan21(), missedHissan); });
+        for (i = 0; i < c[5]; i++) plan.push(function () { return hissanQ(Math.random() < 0.5 ? genHissan31() : genHissan21()); });
         /* むずかしいの ひっさんは ×1けた（2けた・3けた）のみ。2けた×2けたは 2026-11-20 に取り下げ（保留） */
       }
       /* カテゴリ配分とシャッフル順はそのままに、セッション内で
@@ -2522,7 +2516,6 @@
         seen[sig] = true;
         result.push(q);
       }
-      result.missedHissan = missedHissan;
       return result;
     }
     /* 算数の流れ：難易度えらび → 演算えらび → セッション開始。
@@ -2550,21 +2543,84 @@
         mix: "たしざん・ひきざん・とけい・かず・ひっさんが まざって でるよ（いままで通り）"
       }
     };
+    /* 結果画面の「まちがえた もんだい」一覧用の表示文字列。
+       筆算は問題文が「かけざんの ひっさん」なのでシグネチャの被演算数から、
+       時計は選択肢問題なので「とけい → こたえ」の形にする。 */
+    function arithMissLabel(q) {
+      if (q.sig && q.sig.indexOf("hissan|") === 0) return q.sig.slice("hissan|".length) + " = " + q.answerLabel;
+      if (q.type === "choice") return "とけい → " + q.answerLabel;
+      if (/[？?]$/.test(q.text)) return q.text + " → " + q.answerLabel;
+      if (/=$/.test(q.text)) return q.text + " " + q.answerLabel;
+      return q.text + " = " + q.answerLabel;
+    }
+    /* 算数セッション共通設定：九九の kukuSessionCfg と同じ形で、結果画面に
+       「まちがえた もんだい」の一覧と再挑戦ボタン（#result-retry）を出す。
+       「まちがえた」の定義も九九と同じ：セッション内で1回目で正解できなかった
+       問題（2回目で正解したものを含む）を集め、同じ問題は1件にまとめる。
+       終了時点で getRetry() がスナップショットを取って再挑戦へ渡す。
+       再挑戦セッション自体も同じ設定を使うので、そこでまたまちがえても
+       さらに再挑戦できる（全問1回で正解したら称賛タイトルになる）。
+       ポイントは本セッションと同じ難易度の配点、履歴も通常セッションとして
+       ラベルつきで記録される（九九の再挑戦と同じ扱い）。 */
+    function arithSessionCfg(label, qs, diff, opts) {
+      opts = opts || {};
+      var missed = [];
+      qs.forEach(function (q) {
+        var orig = q.onResult;
+        q.onResult = function (first, eventual) {
+          if (orig) orig(first, eventual);
+          if (!first) {
+            var sig = arithSignature(q);
+            var dup = false;
+            for (var mi = 0; mi < missed.length; mi++) {
+              if (arithSignature(missed[mi]) === sig) { dup = true; break; }
+            }
+            if (!dup) missed.push(q);
+          }
+        };
+      });
+      return {
+        mode: "arith", label: label, points: scaledPoints(ARITH_POINTS[diff]), questions: qs,
+        isRetry: !!opts.isRetry,
+        missTitle: "まちがえた もんだい",
+        missHtml: function () {
+          if (!missed.length) return null;
+          return missed.map(function (q) { return esc(arithMissLabel(q)); }).join("<br>");
+        },
+        onAgain: opts.onAgain || null,
+        getRetry: function () {
+          if (!missed.length) return null;
+          var snapshot = missed.slice();
+          return { count: snapshot.length, onRetry: function () { startArithRetry(snapshot, diff); } };
+        }
+      };
+    }
+    /* 再挑戦用に問題を複製する。数・演算・筆算レイアウト・時計の絵と選択肢は
+       そのまま引き継ぎ、元の onResult は引き継がない（arithSessionCfg が
+       再挑戦セッション用の集計 onResult を新しく付ける）。 */
+    function cloneArithQ(q) {
+      return {
+        type: q.type, text: q.text, subText: q.subText || null, hint: q.hint || null,
+        visualHTML: q.visualHTML || "", answer: q.answer, answerLabel: q.answerLabel,
+        options: q.options ? q.options.slice() : undefined, sig: q.sig || null
+      };
+    }
+    function startArithRetry(missedQs, diff) {
+      if (!missedQs || !missedQs.length) return;
+      var qs = shuffle(missedQs.map(cloneArithQ));
+      startQuiz(arithSessionCfg("さんすう まちがえた もんだい もう一度", qs, diff, {
+        isRetry: true,
+        onAgain: function () { startArithRetry(missedQs, diff); }
+      }));
+    }
     function startArith(diff, op) {
       var names = { easy: "やさしい", normal: "ふつう", hard: "むずかしい" };
       var qs = buildArithQuestions(diff, op);
-      startQuiz({
-        mode: "arith",
-        label: "さんすう（" + names[diff] + (op && op !== "mix" ? "・" + ARITH_OP_NAMES[op] : "") + "）",
-        points: scaledPoints(ARITH_POINTS[diff]),
-        questions: qs,
-        missTitle: "まちがえた もんだい",
-        missHtml: function () {
-          if (!qs.missedHissan || !qs.missedHissan.length) return null;
-          return qs.missedHissan.map(function (s) { return esc(s); }).join("<br>");
-        },
-        onAgain: function () { startArith(diff, op); }
-      });
+      startQuiz(arithSessionCfg(
+        "さんすう（" + names[diff] + (op && op !== "mix" ? "・" + ARITH_OP_NAMES[op] : "") + "）",
+        qs, diff,
+        { onAgain: function () { startArith(diff, op); } }
+      ));
     }
     document.querySelectorAll("[data-arith-diff]").forEach(function (btn) {
       btn.addEventListener("click", function () {
