@@ -4475,6 +4475,15 @@
         return blank ? '<span class="hl">□</span>' : '<span class="hl">' + esc(ch) + "</span>";
       }).join("");
     }
+    /* 読みクイズの出題表示。問題中は例語の読みを出さない（答えがそのまま
+       見えてしまうため）。答えた後（正解／2回まちがえて答え表示）だけ
+       showReading=true で読みを見せて、覚える材料にする。 */
+    function kanjiReadInfoHtml(entry, showReading) {
+      return '<div class="kanji-big">' + esc(entry.kanji) + "</div>" +
+        '<div class="kanji-info-main" style="font-size:1.35rem;">「' + kanjiWordHtml(entry, false) + "」" +
+        (showReading ? '<span class="kanji-info-reading">（' + esc(entry.wordReading) + "）</span>" : "") +
+        "</div>";
+    }
 
     /* ---- 学年えらび ---- */
     function renderKanjiHome() {
@@ -4623,11 +4632,7 @@
         kanjiSetActions([]);
         $("kanji-choices-wrap").style.display = "block";
         $("kanji-prompt").textContent = "この かんじの よみかたは？";
-        $("kanji-info").innerHTML =
-          '<div class="kanji-big">' + esc(entry.kanji) + "</div>" +
-          '<div class="kanji-info-main" style="font-size:1.35rem;">「' + kanjiWordHtml(entry, false) + "」" +
-          (entry.reading ? '<span class="kanji-info-reading">（' + esc(entry.wordReading) + "）</span>" : "") +
-          "</div>";
+        $("kanji-info").innerHTML = kanjiReadInfoHtml(entry, false);
         if (!q.choices) q.choices = kanjiMakeChoices(entry);
         var box = $("kanji-choices");
         box.innerHTML = "";
@@ -4987,11 +4992,13 @@
       var correct = kanjiMainReading(q.entry);
       if (choice === correct) {
         btn.classList.add("picked-good");
+        $("kanji-info").innerHTML = kanjiReadInfoHtml(q.entry, true);
         var first = s.attempts === 0;
         kanjiFinishQuestion({
           tier: first ? 0 : 1, firstCorrect: first, lastOk: true,
           weakDelta: first ? kanjiReviewWeakDelta() : 0,
-          feedback: first ? pick(KOR_PRAISE) : "せいかい！", sound: "good"
+          feedback: first ? pick(KOR_PRAISE) : "せいかい！", sound: "good",
+          delay: 1400
         });
       } else {
         s.attempts++;
@@ -5004,6 +5011,7 @@
             if (b.textContent === correct) b.classList.add("picked-good");
             b.disabled = true;
           });
+          $("kanji-info").innerHTML = kanjiReadInfoHtml(q.entry, true);
           kanjiFinishQuestion({
             tier: -1, firstCorrect: false, lastOk: false, weakDelta: 1,
             feedback: "こたえは 「" + correct + "」 だよ", feedbackClass: "bad",
